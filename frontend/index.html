@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Golpea al Topo - Whack-a-Mole</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Pantalla de inicio -->
+        <div id="startScreen" class="screen active">
+            <h1>🎯 Golpea al Topo</h1>
+            <div class="start-content">
+                <form id="playerForm">
+                    <input 
+                        type="text" 
+                        id="playerName" 
+                        placeholder="Ingresa tu nombre" 
+                        required 
+                        maxlength="50"
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="btn btn-primary">Comenzar Juego</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Pantalla de juego -->
+        <div id="gameScreen" class="screen">
+            <div class="game-header">
+                <div class="score-board">
+                    <div class="score-item">
+                        <span class="label">Puntuación:</span>
+                        <span id="score" class="value">0</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="label">Tiempo:</span>
+                        <span id="timer" class="value">30</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="label">Nivel:</span>
+                        <span id="level" class="value">1</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-board" id="gameBoard">
+                <!-- Los agujeros se generan dinámicamente con JavaScript -->
+            </div>
+
+            <div class="game-controls">
+                <button id="pauseBtn" class="btn btn-secondary">Pausar</button>
+            </div>
+        </div>
+
+        <!-- Pantalla de pausa -->
+        <div id="pauseScreen" class="screen overlay">
+            <div class="pause-content">
+                <h2>⏸️ Juego Pausado</h2>
+                <button id="resumeBtn" class="btn btn-primary">Continuar</button>
+                <button id="quitBtn" class="btn btn-secondary">Salir</button>
+            </div>
+        </div>
+
+        <!-- Pantalla de resultados -->
+        <div id="resultScreen" class="screen">
+            <div class="result-content">
+                <h2>🎉 ¡Juego Terminado!</h2>
+                <div class="result-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Puntuación Final:</span>
+                        <span id="finalScore" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Tu Mejor Puntuación:</span>
+                        <span id="bestScore" class="stat-value">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Nivel Alcanzado:</span>
+                        <span id="finalLevel" class="stat-value">1</span>
+                    </div>
+                </div>
+
+                <div class="ranking-section">
+                    <h3>🏆 Ranking Global</h3>
+                    <div id="rankingList" class="ranking-list">
+                        <p class="loading">Cargando ranking...</p>
+                    </div>
+                </div>
+
+                <div class="result-actions">
+                    <button id="playAgainBtn" class="btn btn-primary">Jugar de Nuevo</button>
+                    <button id="newPlayerBtn" class="btn btn-secondary">Nuevo Jugador</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio para efectos de sonido -->
+    <audio id="hitSound" preload="auto">
+        <source src="sounds/hit.mp3" type="audio/mpeg">
+        <source src="sounds/hit.wav" type="audio/wav">
+    </audio>
+    <audio id="missSound" preload="auto">
+        <source src="sounds/miss.mp3" type="audio/mpeg">
+        <source src="sounds/miss.wav" type="audio/wav">
+    </audio>
+
+    <script src="game.js"></script>
+</body>
+</html>
+
+

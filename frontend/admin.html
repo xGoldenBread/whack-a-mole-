@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración - Whack-a-Mole</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section h2 {
+            color: #764ba2;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 1em;
+        }
+
+        .btn:hover {
+            background: #764ba2;
+        }
+
+        .error {
+            color: red;
+            padding: 10px;
+            background: #ffe0e0;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .log-item {
+            margin: 5px 0;
+            padding: 5px;
+        }
+
+        .log-success {
+            color: #4ec9b0;
+        }
+
+        .log-error {
+            color: #f48771;
+        }
+
+        .log-info {
+            color: #569cd6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Panel de Administración - Whack-a-Mole</h1>
+        
+        <div class="section">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="label">Total Jugadores</div>
+                    <div class="value" id="totalJugadores">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Total Partidas</div>
+                    <div class="value" id="totalPartidas">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>👥 Jugadores</h2>
+            <button class="btn" onclick="loadJugadores()">Actualizar</button>
+            <div id="jugadoresContainer" class="loading">Cargando jugadores...</div>
+        </div>
+
+        <div class="section">
+            <h2>🏆 Ranking Global</h2>
+            <button class="btn" onclick="loadRanking()">Actualizar</button>
+            <div id="rankingContainer" class="loading">Cargando ranking...</div>
+        </div>
+
+        <div class="section">
+            <h2>🎯 Partidas Recientes</h2>
+            <button class="btn" onclick="loadPartidas()">Actualizar</button>
+            <div id="partidasContainer" class="loading">Cargando partidas...</div>
+        </div>
+
+        <div class="section">
+            <h2>📊 Estadísticas Completas</h2>
+            <button class="btn" onclick="loadStats()">Cargar Todo</button>
+            <div id="statsContainer" class="loading">Cargando estadísticas...</div>
+        </div>
+
+        <div class="section">
+            <h2>🔍 Verificar Guardado de Partidas</h2>
+            <button class="btn" onclick="testSaveGame()">Probar Guardado</button>
+            <button class="btn" onclick="clearLogs()">Limpiar Logs</button>
+            <div id="logContainer" class="log-container">
+                <div class="log-item log-info">Los logs aparecerán aquí cuando pruebes el guardado...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        async function loadJugadores() {
+            const container = document.getElementById('jugadoresContainer');
+            container.innerHTML = '<div class="loading">Cargando jugadores...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/jugadores`);
+                const data = await response.json();
+                
+                if (data.success && data.data.length > 0) {
+                    let html = '<table><thead><tr><th>ID</th><th>Nombre</th><th>Mejor Puntuación</th><th>Fecha Registro</th></tr></thead><tbody>';
+                    data.data.forEach(jugador => {
+                        html += `<tr>
+                            <td>${jugador.id}</td>
+                            <td>${jugador.nombre}</td>
+                            <td>${jugador.mejor_puntuacion || 0}</td>
+                            <td>${jugador.fecha_registro ? new Date(jugador.fecha_registro).toLocaleString('es-ES') : 'N/A'}</td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p class="error">No hay jugadores registrados.</p>';
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                console.error('Error:', error);
+            }
+        }
+
+        async function loadRanking() {
+            const container = document.getElementById('rankingContainer');
+            container.innerHTML = '<div class="loading">Cargando ranking...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/partidas/ranking?limit=20`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                console.log('Ranking response:', data);
+                addLog(`Respuesta de ranking recibida: ${data.success ? 'OK' : 'ERROR'}`, data.success ? 'success' : 'error');
+                
+                if (data.success && data.data && data.data.length > 0) {
+                    let html = '<table><thead><tr><th>Posición</th><th>Nombre</th><th>Mejor Puntuación</th><th>Total Partidas</th><th>Última Partida</th></tr></thead><tbody>';
+                    data.data.forEach((player, index) => {
+                        html += `<tr>
+                            <td>${index + 1}</td>
+                            <td>${player.nombre}</td>
+                            <td>${player.mejor_puntuacion || 0}</td>
+                            <td>${player.total_partidas || 0}</td>
+                            <td>${player.ultima_partida ? new Date(player.ultima_partida).toLocaleString() : 'N/A'}</td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                    addLog(`✅ Ranking cargado: ${data.data.length} jugadores`, 'success');
+                } else {
+                    const msg = data.data && data.data.length === 0 
+                        ? 'No hay jugadores en el ranking. Verifica que las partidas se estén guardando correctamente.'
+                        : `Error: ${data.message || 'Respuesta inválida'}`;
+                    container.innerHTML = `<p class="error">${msg}</p>`;
+                    addLog(`⚠️ Ranking vacío o error: ${msg}`, 'error');
+                }
+            } catch (error) {
+                const errorMsg = error.message || 'Error desconocido';
+                container.innerHTML = `<div class="error">Error: ${errorMsg}</div>`;
+                addLog(`❌ Error al cargar ranking: ${errorMsg}`, 'error');
+                console.error('Error completo:', error);
+            }
+        }
+
+        async function loadPartidas() {
+            const container = document.getElementById('partidasContainer');
+            container.innerHTML = '<div class="loading">Cargando partidas...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/partidas`);
+                const data = await response.json();
+                
+                if (data.success && data.data.length > 0) {
+                    let html = '<table><thead><tr><th>ID</th><th>Jugador</th><th>Puntuación</th><th>Fecha</th></tr></thead><tbody>';
+                    data.data.forEach(partida => {
+                        html += `<tr>
+                            <td>${partida.id}</td>
+                            <td>${partida.jugador_nombre}</td>
+                            <td>${partida.puntuacion}</td>
+                            <td>${new Date(partida.fecha).toLocaleString()}</td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p class="error">No hay partidas registradas.</p>';
+                }
+            } catch (error) {
+                container.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                console.error('Error:', error);
+            }
+        }
+
+        async function loadStats() {
+            const container = document.getElementById('statsContainer');
+            container.innerHTML = '<div class="loading">Cargando estadísticas...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/partidas/stats`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                console.log('Stats response:', data);
+                addLog(`Respuesta de stats recibida: ${JSON.stringify(data).substring(0, 100)}...`, 'info');
+                
+                if (data.success && data.data) {
+                    // Actualizar contadores
+                    const totalJugadores = data.data.total_jugadores || 0;
+                    const totalPartidas = data.data.total_partidas || 0;
+                    
+                    document.getElementById('totalJugadores').textContent = totalJugadores;
+                    document.getElementById('totalPartidas').textContent = totalPartidas;
+                    
+                    addLog(`✅ Estadísticas cargadas: ${totalJugadores} jugadores, ${totalPartidas} partidas`, 'success');
+                    
+                    let html = '<h3>Jugadores con Estadísticas:</h3>';
+                    
+                    if (data.data.jugadores && data.data.jugadores.length > 0) {
+                        html += '<table><thead><tr><th>Nombre</th><th>Mejor Puntuación</th><th>Total Partidas</th><th>Promedio</th><th>Última Partida</th></tr></thead><tbody>';
+                        
+                        data.data.jugadores.forEach(jugador => {
+                            html += `<tr>
+                                <td>${jugador.nombre}</td>
+                                <td>${jugador.mejor_puntuacion || 0}</td>
+                                <td>${jugador.total_partidas || 0}</td>
+                                <td>${jugador.puntuacion_promedio ? Math.round(jugador.puntuacion_promedio) : 0}</td>
+                                <td>${jugador.ultima_partida ? new Date(jugador.ultima_partida).toLocaleString() : 'N/A'}</td>
+                            </tr>`;
+                        });
+                        html += '</tbody></table>';
+                    } else {
+                        html += '<p>No hay jugadores con estadísticas.</p>';
+                    }
+                    
+                    html += '<h3 style="margin-top: 30px;">Partidas Recientes:</h3>';
+                    
+                    if (data.data.partidas_recientes && data.data.partidas_recientes.length > 0) {
+                        html += '<table><thead><tr><th>Jugador</th><th>Puntuación</th><th>Fecha</th></tr></thead><tbody>';
+                        data.data.partidas_recientes.forEach(partida => {
+                            html += `<tr>
+                                <td>${partida.jugador_nombre}</td>
+                                <td>${partida.puntuacion}</td>
+                                <td>${new Date(partida.fecha).toLocaleString()}</td>
+                            </tr>`;
+                        });
+                        html += '</tbody></table>';
+                    } else {
+                        html += '<p>No hay partidas recientes.</p>';
+                    }
+                    
+                    container.innerHTML = html;
+                } else {
+                    const errorMsg = data.message || 'Error desconocido';
+                    container.innerHTML = `<div class="error">Error al cargar estadísticas: ${errorMsg}</div>`;
+                    addLog(`❌ Error en stats: ${errorMsg}`, 'error');
+                }
+            } catch (error) {
+                const errorMsg = error.message || 'Error desconocido';
+                container.innerHTML = `<div class="error">Error: ${errorMsg}</div>`;
+                addLog(`❌ Error al cargar stats: ${errorMsg}`, 'error');
+                console.error('Error completo:', error);
+            }
+        }
+
+        function addLog(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            const logItem = document.createElement('div');
+            logItem.className = `log-item log-${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            logItem.textContent = `[${timestamp}] ${message}`;
+            container.appendChild(logItem);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function clearLogs() {
+            document.getElementById('logContainer').innerHTML = '';
+            addLog('Logs limpiados', 'info');
+        }
+
+        async function testSaveGame() {
+            addLog('Iniciando prueba de guardado...', 'info');
+            
+            // Primero crear un jugador de prueba
+            try {
+                addLog('Creando jugador de prueba...', 'info');
+                const playerResponse = await fetch(`${API_BASE_URL}/jugadores`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ nombre: 'Jugador Prueba ' + Date.now() })
+                });
+                
+                const playerData = await playerResponse.json();
+                
+                if (playerData.success) {
+                    const playerId = playerData.data.id;
+                    addLog(`✅ Jugador creado con ID: ${playerId}`, 'success');
+                    
+                    // Ahora guardar una partida de prueba
+                    addLog('Guardando partida de prueba...', 'info');
+                    const gameResponse = await fetch(`${API_BASE_URL}/partidas`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            jugador_id: playerId,
+                            puntuacion: Math.floor(Math.random() * 500) + 100
+                        })
+                    });
+                    
+                    const gameData = await gameResponse.json();
+                    
+                    if (gameData.success) {
+                        addLog('✅ Partida guardada exitosamente!', 'success');
+                        addLog(`Puntuación guardada: ${gameData.data.partida.puntuacion}`, 'info');
+                        // Recargar datos
+                        setTimeout(() => {
+                            loadJugadores();
+                            loadRanking();
+                            loadPartidas();
+                            loadStats();
+                            addLog('Datos actualizados', 'success');
+                        }, 500);
+                    } else {
+                        addLog(`❌ Error al guardar partida: ${gameData.message}`, 'error');
+                    }
+                } else {
+                    addLog(`❌ Error al crear jugador: ${playerData.message}`, 'error');
+                }
+            } catch (error) {
+                addLog(`❌ Error: ${error.message}`, 'error');
+                console.error('Error completo:', error);
+            }
+        }
+
+        // Cargar todo al inicio con manejo de errores mejorado
+        window.addEventListener('load', () => {
+            addLog('Página cargada, iniciando carga de datos...', 'info');
+            
+            // Cargar en secuencia para evitar problemas
+            setTimeout(() => {
+                loadStats().then(() => {
+                    addLog('Stats cargadas, cargando otros datos...', 'info');
+                    loadJugadores();
+                    loadRanking();
+                    loadPartidas();
+                }).catch(err => {
+                    addLog(`Error al cargar stats inicial: ${err.message}`, 'error');
+                    // Intentar cargar los demás de todas formas
+                    loadJugadores();
+                    loadRanking();
+                    loadPartidas();
+                });
+            }, 500);
+        });
+    </script>
+</body>
+</html>
+
